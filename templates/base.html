@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SmartCanteen – BVC Engineering College{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <div class="college-banner">
+    🎓 BONAM VENKATA CHALAMAYYA ENGINEERING COLLEGE (BVC), ODALAREVU • Order Smart • Skip the Queue • Eat Happy!
+  </div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <img src="/static/images/logo.svg" alt="SmartCanteen Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title">Smart<span class="gradient-text">Canteen</span></div>
+          <div class="brand-sub">BVC Engineering College</div>
+        </div>
+      </a>
+
+      <nav id="main-nav-links" class="nav-links" aria-label="Main navigation">
+        <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Home</a>
+        <a href="/menu" class="nav-link {% if request.path.startswith('/menu') %}active{% endif %}">Food Menu</a>
+        <a href="/checkout" class="nav-link {% if request.path.startswith('/checkout') %}active{% endif %}">Pre-Order</a>
+        <a href="/order-tracking" class="nav-link {% if request.path.startswith('/order-tracking') or request.path.startswith('/track') %}active{% endif %}">Track Order</a>
+        <a href="/owner" class="nav-link {% if request.path.startswith('/owner') %}active{% endif %}">Owner Portal</a>
+        <a href="/admin" class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/cart" class="cart-pill" aria-label="Shopping Cart">
+          <span>🛒 Cart</span>
+          <span class="badge-count" data-cart-count>0</span>
+        </a>
+        <button id="mobile-menu-toggle" class="mobile-menu-btn" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom: 12px;">
+            <img src="/static/images/logo.svg" alt="SmartCanteen" class="brand-logo" />
+            <div>
+              <div class="brand-title">SmartCanteen BVC</div>
+              <div class="brand-sub">Order Smart • Skip the Queue • Eat Happy!</div>
+            </div>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 390px;">
+            "Don't Waste Time in Queues. Order Before You Reach the Canteen!" Built for students and faculty of Bonam Venkata Chalamayya Engineering College (BVC), Odalarevu.
+          </p>
+        </div>
+
+        <div>
+          <h4 style="margin-top:0; color:#bae6fd;">Quick Links</h4>
+          <div style="display:grid; gap:8px; font-size:0.9rem; color:var(--text-secondary);">
+            <a href="/menu">Browse Food Menu</a>
+            <a href="/cart">Your Food Cart</a>
+            <a href="/checkout">Schedule Pickup (No Login)</a>
+            <a href="/order-tracking">Live Order Tracking & QR Pass</a>
+          </div>
+        </div>
+
+        <div>
+          <h4 style="margin-top:0; color:#bae6fd;">Campus Canteen Desk</h4>
+          <div style="display:grid; gap:7px; font-size:0.88rem; color:var(--text-muted);">
+            <span>📍 Main Canteen Block, BVC Campus, Odalarevu</span>
+            <span>🕒 {{ settings.get('canteen_hours', '08:00 AM – 05:30 PM') }}</span>
+            <span>📞 {{ settings.get('contact_phone', '+91 98480 12345') }}</span>
+            <span>✉️ {{ settings.get('contact_email', 'smartcanteen@bvcec.edu.in') }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 SmartCanteen – BVC Engineering College, Odalarevu</span>
+        <span>Zero-Login Student Access • Scheduled Pickup • QR Verified</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/static/js/main.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

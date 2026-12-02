@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Canteen Owner Dashboard – SmartCanteen BVC{% endblock %}
+
+{% block content %}
+<section class="section-pad" style="padding-top: 30px;">
+  <div class="container">
+    <!-- Staff Login View -->
+    <div id="owner-login-view" style="max-width:460px; margin: 30px auto; display:{{ 'none' if staff_user else 'block' }};">
+      <div class="glass-card" style="padding:30px;">
+        <span class="section-eyebrow">🔐 Secure Staff Access</span>
+        <h1 class="section-title" style="font-size:1.7rem;">Canteen Owner & Kitchen Login</h1>
+        <p style="color:var(--text-muted); font-size:0.88rem;">Authorized canteen staff only. Student accounts are never required on SmartCanteen.</p>
+
+        <form id="owner-login-form" style="margin-top:18px;">
+          <div class="form-group">
+            <label class="form-label" for="owner-username">Staff Username</label>
+            <input id="owner-username" type="text" class="form-control" required placeholder="e.g. owner" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="owner-password">Password</label>
+            <input id="owner-password" type="password" class="form-control" required placeholder="Enter staff password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Owner Portal →</button>
+          <div id="owner-login-error" style="color:#fca5a5; font-size:0.85rem; margin-top:10px;"></div>
+        </form>
+
+        <div style="margin-top:16px; padding:12px; border-radius:12px; background:rgba(6,19,39,0.8); border:1px solid rgba(56,189,248,0.2); font-size:0.8rem; color:var(--text-muted);">
+          <strong style="color:var(--cyan-glow);">Demo Staff Credentials:</strong><br />
+          Owner: <code>owner</code> / <code>owner123</code> &nbsp;•&nbsp; Kitchen: <code>kitchen1</code> / <code>kitchen123</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Authenticated Owner Dashboard -->
+    <div id="owner-app-view" style="display:{{ 'block' if staff_user else 'none' }};">
+      <div class="section-header">
+        <div>
+          <span class="section-eyebrow">👨‍🍳 Canteen Operations Center</span>
+          <h1 class="section-title">Canteen Owner Dashboard</h1>
+          <p class="section-sub" id="owner-welcome-text">
+            Signed in as {{ staff_user.full_name if staff_user else 'Canteen Staff' }} • Live SQLite order sync
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="owner-date-filter" type="date" class="form-control" style="width:auto;" />
+          <button id="owner-refresh-btn" class="btn btn-outline btn-sm">↻ Refresh</button>
+          <button id="owner-logout-btn" class="btn btn-danger btn-sm">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- KPI Overview Cards -->
+      <div class="kpi-grid">
+        <div class="glass-card kpi-card"><div class="kpi-label">Daily Orders</div><div class="kpi-value" id="kpi-daily-orders">0</div></div>
+        <div class="glass-card kpi-card"><div class="kpi-label">Daily Sales</div><div class="kpi-value" style="color:var(--cyan-glow);" id="kpi-daily-sales">₹0</div></div>
+        <div class="glass-card kpi-card" style="border-color:rgba(56,189,248,0.5);"><div class="kpi-label">New Orders</div><div class="kpi-value" style="color:#7dd3fc;" id="kpi-new">0</div></div>
+        <div class="glass-card kpi-card"><div class="kpi-label">Accepted</div><div class="kpi-value" id="kpi-accepted">0</div></div>
+        <div class="glass-card kpi-card"><div class="kpi-label">Preparing</div><div class="kpi-value" style="color:#fcd34d;" id="kpi-preparing">0</div></div>
+        <div class="glass-card kpi-card"><div class="kpi-label">Ready for Pickup</div><div class="kpi-value" style="color:#34d399;" id="kpi-ready">0</div></div>
+        <div class="glass-card kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value" id="kpi-completed">0</div></div>
+        <div class="glass-card kpi-card"><div class="kpi-label">Cancelled</div><div class="kpi-value" style="color:#fca5a5;" id="kpi-cancelled">0</div></div>
+      </div>
+
+      <!-- Prominent New Orders Spotlight -->
+      <div class="glass-card" style="padding:20px; margin-bottom:22px; border-color:rgba(34,211,238,0.45);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">🚨 Incoming New Orders (Immediate Action)</h3>
+          <span style="font-size:0.82rem; color:var(--cyan-glow);">Auto-syncing every 5 seconds</span>
+        </div>
+        <div id="new-orders-spotlight" class="grid-2"></div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="chip-bar" id="owner-tabs">
+        <button class="filter-chip active" data-tab="orders">📋 All Orders Queue</button>
+        <button class="filter-chip" data-tab="qr">📷 QR Pickup Verification</button>
+        <button class="filter-chip" data-tab="menu">🍽️ Food Menu Management</button>
+        <button class="filter-chip" data-tab="slots">🕒 Pickup Slots & Capacity</button>
+      </div>
+
+      <!-- TAB 1: Orders Queue -->
+      <div id="tab-orders" class="owner-tab-pane">
+        <div class="glass-card" style="padding:18px; margin-bottom:16px;">
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+            <div class="chip-bar" style="margin-bottom:0;" id="owner-status-chips">
+              <button class="filter-chip active" data-st="All">All</button>
+              <button class="filter-chip" data-st="Order Placed">New</button>
+              <button class="filter-chip" data-st="Order Accepted">Accepted</button>
+              <button class="filter-chip" data-st="Preparing">Preparing</button>
+              <button class="filter-chip" data-st="Ready for Pickup">Ready</button>
+              <button class="filter-chip" data-st="Collected">Completed</button>
+              <button class="filter-chip" data-st="Cancelled">Cancelled</button>
+            </div>
+            <input id="owner-order-search" type="search" class="form-control" style="max-width:280px; margin-left:auto;" placeholder="Search Order ID, Token, Roll No..." />
+          </div>
+        </div>
+        <div id="owner-orders-list" style="display:grid; gap:14px;"></div>
+      </div>
+
+      <!-- TAB 2: QR Pickup Verification -->
+      <div id="tab-qr" class="owner-tab-pane" style="display:none;">
+        <div class="grid-2">
+          <div class="glass-card" style="padding:24px;">
+            <h3 style="margin-top:0;">📷 Verify Student Pickup QR / Token</h3>
+            <p style="color:var(--text-muted); font-size:0.88rem;">
+              Scan the student's QR code using your webcam or enter their QR payload, Digital Token (e.g. <code>BVC-102</code>), or Order ID.
+            </p>
+            <form id="qr-verify-form">
+              <div class="form-group">
+                <label class="form-label" for="qr-input">QR Payload / Token / Order ID</label>
+                <input id="qr-input" type="text" class="form-control" placeholder="e.g. SMARTCANTEEN|ORDER:SC-...|TOKEN:QR-... or BVC-102" required />
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">✓ Verify & Mark Collected</button>
+                <button id="start-cam-qr-btn" type="button" class="btn btn-outline">🎥 Scan with Camera</button>
+              </div>
+            </form>
+            <div id="qr-cam-box" style="display:none; margin-top:14px;">
+              <video id="qr-video" style="width:100%; max-height:240px; border-radius:12px; background:#000;" autoplay playsinline></video>
+              <button id="stop-cam-qr-btn" type="button" class="btn btn-danger btn-sm" style="margin-top:8px;">Stop Camera</button>
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding:24px;">
+            <h3 style="margin-top:0;">Verification Result</h3>
+            <div id="qr-verify-result" style="color:var(--text-muted); font-size:0.92rem;">
+              Waiting for QR scan or Order ID entry...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Food Menu Management -->
+      <div id="tab-menu" class="owner-tab-pane" style="display:none;">
+        <div class="glass-card" style="padding:22px; margin-bottom:20px;">
+          <h3 style="margin-top:0;" id="menu-form-title">+ Add New Food Item</h3>
+          <form id="owner-menu-form">
+            <input type="hidden" id="edit-item-id" value="" />
+            <div class="grid-3">
+              <div class="form-group">
+                <label class="form-label" for="m-name">Food Name *</label>
+                <input id="m-name" type="text" class="form-control" required placeholder="e.g. Special Chicken Biryani" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="m-category">Category *</label>
+                <select id="m-category" class="form-select" required></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="m-price">Price (₹) *</label>
+                <input id="m-price" type="number" step="1" min="1" class="form-control" required placeholder="e.g. 120" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="m-type">Dietary Type</label>
+                <select id="m-type" class="form-select">
+                  <option value="Veg">Veg</option>
+                  <option value="Non-Veg">Non-Veg</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="m-avail">Availability Status</label>
+                <select id="m-avail" class="form-select">
+                  <option value="Available">Available</option>
+                  <option value="Sold Out">Sold Out</option>
+                  <option value="Temporarily Unavailable">Temporarily Unavailable</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="m-prep">Prep Time (mins)</label>
+                <input id="m-prep" type="number" min="1" value="10" class="form-control" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="m-desc">Description</label>
+                <input id="m-desc" type="text" class="form-control" placeholder="Short appetizing description..." />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="m-img">Image URL or Upload Photo</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input id="m-img" type="text" class="form-control" value="/static/images/food/chicken-biryani.jpg" style="flex:1;" />
+                  <label class="btn btn-outline btn-sm" style="cursor:pointer; white-space:nowrap; margin:0;">
+                    Upload Photo
+                    <input id="m-img-file" type="file" accept="image/*" style="display:none;" />
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap;">
+              <label><input id="m-special" type="checkbox" /> Today's Special</label>
+              <label><input id="m-popular" type="checkbox" /> Popular Item</label>
+              <button type="submit" class="btn btn-primary" id="m-save-btn">Save Food Item</button>
+              <button type="button" class="btn btn-outline btn-sm" id="m-cancel-edit" style="display:none;">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="glass-card" style="padding:18px;">
+          <h3 style="margin-top:0;">Current Menu Items</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Dish</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Price</th>
+                  <th>Availability</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="owner-menu-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Pickup Time Slots Management -->
+      <div id="tab-slots" class="owner-tab-pane" style="display:none;">
+        <div class="grid-2">
+          <div class="glass-card" style="padding:22px;">
+            <h3 style="margin-top:0;">Manage Pickup Slots & Max Capacity</h3>
+            <div id="owner-slots-list" style="display:grid; gap:12px;"></div>
+          </div>
+
+          <div class="glass-card" style="padding:22px; align-self:start;">
+            <h3 style="margin-top:0;">+ Create New Pickup Slot</h3>
+            <form id="new-slot-form">
+              <div class="form-group">
+                <label class="form-label" for="slot-label">Slot Display Label *</label>
+                <input id="slot-label" type="text" class="form-control" required placeholder="e.g. 01:15 PM – 01:30 PM" />
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="slot-start">Start Time (24h) *</label>
+                  <input id="slot-start" type="time" class="form-control" required value="13:15" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="slot-end">End Time (24h) *</label>
+                  <input id="slot-end" type="time" class="form-control" required value="13:30" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="slot-cap">Maximum Orders Per Slot *</label>
+                <input id="slot-cap" type="number" min="1" value="25" class="form-control" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Add Pickup Slot</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/owner.js"></script>
+{% endblock %}

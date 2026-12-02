@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart – SmartCanteen BVC{% endblock %}
+
+{% block content %}
+<section class="section-pad" style="padding-top: 34px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">🛒 Your Food Bag</span>
+        <h1 class="section-title">Shopping Cart</h1>
+        <p class="section-sub">Adjust quantities, assign classroom group-order member names (optional), and proceed to scheduled checkout.</p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a href="/menu" class="btn btn-outline">+ Add More Items</a>
+        <button id="clear-cart-btn" class="btn btn-danger btn-sm">Clear Cart</button>
+      </div>
+    </div>
+
+    <div id="cart-empty" class="glass-card" style="display:none; padding:48px; text-align:center;">
+      <div style="font-size:3rem; margin-bottom:10px;">🛒</div>
+      <h2 style="margin:0 0 8px;">Your SmartCanteen cart is empty</h2>
+      <p style="color:var(--text-muted); margin-bottom:20px;">Browse fresh dosas, Hyderabadi biryani, snacks & beverages to pre-order.</p>
+      <a href="/menu" class="btn btn-primary btn-lg">Browse Food Menu →</a>
+    </div>
+
+    <div id="cart-filled" style="display:grid; grid-template-columns: 1.45fr 0.85fr; gap:24px; align-items:start;" class="cart-layout">
+      <div class="glass-card" style="padding:20px;">
+        <h3 style="margin-top:0;">Selected Food Items</h3>
+        <div id="cart-items-list" style="display:grid; gap:14px;"></div>
+      </div>
+
+      <aside class="glass-card" style="padding:24px; position:sticky; top:92px;">
+        <h3 style="margin-top:0;">Bill Summary</h3>
+        <div id="cart-bill-lines" style="display:grid; gap:8px; font-size:0.88rem; color:var(--text-secondary); padding-bottom:14px; border-bottom:1px solid rgba(148,163,184,0.16);"></div>
+
+        <div style="display:grid; gap:10px; margin:16px 0;">
+          <div style="display:flex; justify-content:space-between; color:var(--text-secondary);">
+            <span>Total Items</span>
+            <strong id="summary-count">0</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; color:var(--text-secondary);">
+            <span>Item Subtotal</span>
+            <strong id="summary-subtotal">₹0</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; color:var(--text-muted); font-size:0.86rem;">
+            <span>Campus Platform Fee</span>
+            <span style="color:#34d399;">₹0 (Free for BVC)</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:1.25rem; font-weight:800; padding-top:10px; border-top:1px solid rgba(56,189,248,0.22);">
+            <span>Final Bill</span>
+            <span style="color:var(--cyan-glow);" id="summary-total">₹0</span>
+          </div>
+        </div>
+
+        <a href="/checkout" class="btn btn-primary btn-lg" style="width:100%;">Proceed to Checkout →</a>
+        <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin:10px 0 0;">
+          No student login required • Choose pickup slot next
+        </p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style>
+  @media (max-width: 900px) {
+    .cart-layout { grid-template-columns: 1fr !important; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/cart.js"></script>
+{% endblock %}

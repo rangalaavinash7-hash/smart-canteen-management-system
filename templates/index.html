@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}SmartCanteen BVC – Order Smart • Skip the Queue • Eat Happy!{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="section-eyebrow">⚡ BVC Engineering College, Odalarevu</span>
+      <h1 class="hero-heading">
+        Order Smart. <br />
+        <span class="gradient-text">Skip the Lunch Queue.</span>
+      </h1>
+      <p class="hero-desc">
+        Welcome to <strong>SmartCanteen</strong>! Browse fresh campus meals, pre-order straight from your classroom, pick a guaranteed lunch slot, pay via UPI or Cash, and collect with your instant QR pass — <strong>no student login required</strong>.
+      </p>
+
+      <div class="hero-cta">
+        <a href="/menu" class="btn btn-primary btn-lg">Explore Food Menu</a>
+        <a href="/order-tracking" class="btn btn-outline btn-lg">Track Live Order</a>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="metric-chip">
+          <strong>{{ total_items }}</strong>
+          <span>Fresh Menu Dishes</span>
+        </div>
+        <div class="metric-chip">
+          <strong>{{ slots|length }} Slots</strong>
+          <span>Scheduled Pickup Windows</span>
+        </div>
+        <div class="metric-chip">
+          <strong>0 Sec</strong>
+          <span>Login Friction (Instant)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <img src="/static/images/hero_canteen.jpg" alt="SmartCanteen BVC Campus Meals" />
+      <div class="hero-float-card">
+        <div>
+          <div style="font-size:0.75rem; color:var(--cyan-glow); font-weight:700;">LIVE CANTEEN MOTTO</div>
+          <div style="font-weight:700; font-size:0.95rem;">"Don't Waste Time in Queues. Order Before You Reach the Canteen!"</div>
+        </div>
+        <a href="/checkout" class="btn btn-primary btn-sm">Pre-Order →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Live Pickup Slot Availability Strip -->
+<section class="container" style="margin-bottom: 12px;">
+  <div class="glass-card" style="padding: 18px 22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <strong style="font-size:1rem;">🕒 Today's Smart Pickup Slot Capacity</strong>
+        <span style="color:var(--text-muted); font-size:0.85rem; margin-left:8px;">Book before a slot fills up</span>
+      </div>
+      <a href="/checkout" style="color:var(--cyan-glow); font-weight:700; font-size:0.88rem;">Reserve Slot in Checkout →</a>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">
+      {% for s in slots %}
+      <div style="padding:10px 12px; border-radius:12px; background:rgba(6,19,39,0.78); border:1px solid rgba(56,189,248,0.2);">
+        <div style="font-weight:700; font-size:0.85rem;">{{ s.slot_label }}</div>
+        <div style="font-size:0.76rem; color:{{ '#fca5a5' if s.is_full else '#67e8f9' }}; margin-top:3px;">
+          {% if s.is_full %}
+            Slot Full ({{ s.booked_count }}/{{ s.max_capacity }})
+          {% else %}
+            {{ s.remaining_capacity }} of {{ s.max_capacity }} spots left
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Today's Special Food -->
+<section class="section-pad">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">🔥 Chef's Pick</span>
+        <h2 class="section-title">Today's Special Food</h2>
+        <p class="section-sub">Freshly featured BVC campus favorites ready for scheduled pickup.</p>
+      </div>
+      <a href="/menu?special=1" class="btn btn-outline">View All Specials →</a>
+    </div>
+
+    <div class="grid-3">
+      {% for item in specials %}
+      <article class="glass-card hoverable food-card">
+        <div class="food-img-wrap">
+          <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" />
+          <div class="food-badges-top">
+            <span class="veg-badge">
+              <span class="veg-dot {{ 'veg' if item.food_type == 'Veg' else 'nonveg' }}"></span>
+              {{ item.food_type }}
+            </span>
+            <span class="tag-pill special">★ Today's Special</span>
+          </div>
+        </div>
+        <div class="food-body">
+          <div class="food-cat">{{ item.category_name }}</div>
+          <h3 class="food-name">{{ item.name }}</h3>
+          <p class="food-desc">{{ item.description }}</p>
+          <div class="food-footer">
+            <div>
+              <span class="food-price">₹{{ "%.0f"|format(item.price) }}</span>
+              <span class="food-prep"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px;margin-right:3px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>{{ item.prep_time_mins }} mins</span>
+            </div>
+            {% if item.availability_status == 'Available' %}
+            <button
+              class="btn btn-primary btn-sm home-add-btn"
+              data-item='{{ {"id": item.id, "name": item.name, "price": item.price, "food_type": item.food_type, "image_url": item.image_url, "category_name": item.category_name, "availability_status": item.availability_status}|tojson }}'>
+              + Add to Cart
+            </button>
+            {% else %}
+            <span class="status-badge status-soldout">{{ item.availability_status }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Popular Food Items -->
+<section class="section-pad" style="padding-top: 18px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">⭐ Most Ordered</span>
+        <h2 class="section-title">Popular Food Items</h2>
+        <p class="section-sub">Top-loved snacks, biryanis, tiffins, and beverages across BVC departments.</p>
+      </div>
+      <a href="/menu" class="btn btn-primary">Open Full Menu →</a>
+    </div>
+
+    <div class="grid-4">
+      {% for item in popular %}
+      <article class="glass-card hoverable food-card">
+        <div class="food-img-wrap">
+          <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" />
+          <div class="food-badges-top">
+            <span class="veg-badge">
+              <span class="veg-dot {{ 'veg' if item.food_type == 'Veg' else 'nonveg' }}"></span>
+              {{ item.food_type }}
+            </span>
+            <span class="tag-pill">Popular</span>
+          </div>
+        </div>
+        <div class="food-body">
+          <div class="food-cat">{{ item.category_name }}</div>
+          <h3 class="food-name">{{ item.name }}</h3>
+          <p class="food-desc">{{ item.description }}</p>
+          <div class="food-footer">
+            <div>
+              <span class="food-price">₹{{ "%.0f"|format(item.price) }}</span>
+              <span class="food-prep"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px;margin-right:3px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>{{ item.prep_time_mins }} mins</span>
+            </div>
+            {% if item.availability_status == 'Available' %}
+            <button
+              class="btn btn-primary btn-sm home-add-btn"
+              data-item='{{ {"id": item.id, "name": item.name, "price": item.price, "food_type": item.food_type, "image_url": item.image_url, "category_name": item.category_name, "availability_status": item.availability_status}|tojson }}'>
+              + Add
+            </button>
+            {% else %}
+            <span class="status-badge status-soldout">{{ item.availability_status }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Browse Categories -->
+<section class="section-pad" style="padding-top: 18px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">{{ categories|length }} Meal Sections</span>
+        <h2 class="section-title">Browse by Category</h2>
+      </div>
+    </div>
+    <div class="grid-4">
+      {% set cat_thumbs = {
+        'morning-breakfast': '/static/images/food/masala-dosa.jpg',
+        'afternoon-lunch': '/static/images/food/veg-meals.jpg',
+        'evening-snacks': '/static/images/food/samosa.jpg',
+        'night-dinner': '/static/images/food/parotta.jpg'
+      } %}
+      {% for cat in categories %}
+      <a href="/menu?category={{ cat.slug }}" class="glass-card hoverable" style="padding:14px; display:flex; align-items:center; gap:14px;">
+        <img src="{{ cat_thumbs.get(cat.slug, '/static/images/food/chicken-biryani.jpg') }}" alt="{{ cat.name }}" style="width:62px; height:62px; border-radius:12px; object-fit:cover; flex-shrink:0; border:1px solid var(--border-strong);" />
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:700; font-size:1.02rem;">{{ cat.name }}</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">{{ cat.description }}</div>
+        </div>
+        <span style="color:var(--cyan-glow); font-weight:700; font-size:0.85rem; flex-shrink:0;">{{ cat.item_count }} →</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section-pad" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">🚀 Simple 4-Step Flow</span>
+        <h2 class="section-title">How SmartCanteen Works</h2>
+        <p class="section-sub">Designed so BVC students spend breaks eating & relaxing — never standing in lines.</p>
+      </div>
+    </div>
+    <div class="grid-4">
+      <div class="glass-card" style="padding:22px;">
+        <div style="font-size:1.8rem; margin-bottom:10px;">1️⃣</div>
+        <h3 style="margin:0 0 8px;">Browse & Add</h3>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Pick Breakfast, Biryani, Meals, Snacks, or Group Orders right from your classroom without creating any account.</p>
+      </div>
+      <div class="glass-card" style="padding:22px;">
+        <div style="font-size:1.8rem; margin-bottom:10px;">2️⃣</div>
+        <h3 style="margin:0 0 8px;">Pick Time Slot</h3>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Choose a smart lunch slot (e.g., 12:30 PM – 12:45 PM). Full slots lock automatically to avoid crowding.</p>
+      </div>
+      <div class="glass-card" style="padding:22px;">
+        <div style="font-size:1.8rem; margin-bottom:10px;">3️⃣</div>
+        <h3 style="margin:0 0 8px;">Pay & Track Live</h3>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Pay via UPI or Cash on Pickup. Receive instant browser & in-app alerts when the kitchen marks your meal Ready.</p>
+      </div>
+      <div class="glass-card" style="padding:22px;">
+        <div style="font-size:1.8rem; margin-bottom:10px;">4️⃣</div>
+        <h3 style="margin:0 0 8px;">Scan QR & Collect</h3>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Show your Digital Token & QR Code at the SmartCanteen counter, collect your food in seconds, and eat happy!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- About SmartCanteen & Contact -->
+<section class="section-pad" style="padding-top: 10px;" id="about">
+  <div class="container grid-2">
+    <div class="glass-card" style="padding: 28px;">
+      <span class="section-eyebrow">🏫 About SmartCanteen</span>
+      <h2 class="section-title" style="font-size:1.6rem;">Built for BVC Engineering College, Odalarevu</h2>
+      <p style="color:var(--text-secondary); margin-top:12px;">
+        During peak lunch breaks at <strong>Bonam Venkata Chalamayya Engineering College (BVC)</strong>, hundreds of students arrive at the canteen simultaneously. SmartCanteen eliminates bottlenecks by connecting classrooms directly to the canteen kitchen.
+      </p>
+      <ul style="color:var(--text-muted); padding-left:18px; display:grid; gap:7px; font-size:0.92rem;">
+        <li>✅ Zero student login or registration required</li>
+        <li>✅ Classroom Group Ordering to combine bench/friend orders</li>
+        <li>✅ Capacity-controlled pickup time slots</li>
+        <li>✅ Digital Tokens + QR Code pickup verification</li>
+      </ul>
+    </div>
+
+    <div class="glass-card" style="padding: 28px;" id="contact">
+      <span class="section-eyebrow">📞 Canteen Helpdesk & Reviews</span>
+      <h2 class="section-title" style="font-size:1.6rem;">Contact & Student Feedback</h2>
+      <div style="display:grid; gap:10px; margin:14px 0 18px; font-size:0.94rem; color:var(--text-secondary);">
+        <div><strong>📍 Location:</strong> Main Canteen Block, BVC Campus, Odalarevu, AP</div>
+        <div><strong>🕒 Timings:</strong> {{ settings.get('canteen_hours', '08:00 AM – 05:30 PM (Mon – Sat)') }}</div>
+        <div><strong>📞 Phone:</strong> {{ settings.get('contact_phone', '+91 98480 12345') }}</div>
+        <div><strong>✉️ Email:</strong> {{ settings.get('contact_email', 'smartcanteen@bvcec.edu.in') }}</div>
+      </div>
+      {% if recent_feedback %}
+      <div style="border-top:1px solid rgba(148,163,184,0.16); padding-top:14px;">
+        <div style="font-size:0.8rem; color:var(--cyan-glow); font-weight:700; margin-bottom:8px;">RECENT STUDENT RATINGS</div>
+        {% for fb in recent_feedback[:2] %}
+        <div style="padding:10px 12px; border-radius:11px; background:rgba(6,19,39,0.75); margin-bottom:8px; font-size:0.86rem;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>{{ fb.student_name }} ({{ fb.roll_number }})</strong>
+            <span style="color:#fbbf24;">{{ "★" * fb.rating }}{{ "☆" * (5 - fb.rating) }}</span>
+          </div>
+          <div style="color:var(--text-muted); margin-top:3px;">"{{ fb.comment }}"</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".home-add-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = JSON.parse(btn.dataset.item);
+      SmartCanteen.addToCart(item, 1);
+    });
+  });
+</script>
+{% endblock %}

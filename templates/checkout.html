@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Checkout & Schedule Pickup – SmartCanteen BVC{% endblock %}
+
+{% block content %}
+<section class="section-pad" style="padding-top: 34px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">⚡ No Login Needed</span>
+        <h1 class="section-title">Checkout & Scheduled Pre-Order</h1>
+        <p class="section-sub">Enter your BVC classroom details, reserve a pickup slot, and pay via UPI or Cash.</p>
+      </div>
+      <a href="/cart" class="btn btn-outline">← Back to Cart</a>
+    </div>
+
+    <div id="checkout-empty" class="glass-card" style="display:none; padding:42px; text-align:center;">
+      <h2>Your cart is empty</h2>
+      <p style="color:var(--text-muted);">Add food items from the menu before checking out.</p>
+      <a href="/menu" class="btn btn-primary">Go to Food Menu →</a>
+    </div>
+
+    <form id="checkout-form" style="display:grid; grid-template-columns:1.4fr 0.85fr; gap:24px; align-items:start;" class="checkout-layout">
+      <div style="display:grid; gap:20px;">
+        <!-- Student Details -->
+        <div class="glass-card" style="padding:24px;">
+          <h3 style="margin-top:0;">1. Student Details (Zero-Account Checkout)</h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="student_name">Student Name *</label>
+              <input id="student_name" type="text" class="form-control" required minlength="2" placeholder="e.g. Kiran Sai" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="roll_number">Roll Number *</label>
+              <input id="roll_number" type="text" class="form-control" required minlength="4" placeholder="e.g. 23221A0512" style="text-transform:uppercase;" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="department">Department *</label>
+              <select id="department" class="form-select" required>
+                <option value="">Select Department</option>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="EEE">EEE</option>
+                <option value="MECH">MECH</option>
+                <option value="CIVIL">CIVIL</option>
+                <option value="AI&ML">CSE (AI & ML)</option>
+                <option value="AIDS">AI & DS</option>
+                <option value="IT">IT</option>
+                <option value="MCA">MCA</option>
+                <option value="MBA">MBA</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="class_section">Class / Section *</label>
+              <input id="class_section" type="text" class="form-control" required placeholder="e.g. III Year - A" />
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label class="form-label" for="contact_number">Contact Number (10-digit Mobile) *</label>
+              <input id="contact_number" type="tel" class="form-control" required placeholder="e.g. 9876543210" />
+            </div>
+          </div>
+
+          <!-- Classroom Group Ordering -->
+          <div style="margin-top:8px; padding:14px; border-radius:14px; background:rgba(6,19,39,0.75); border:1px solid rgba(56,189,248,0.2);">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
+              <input id="is_group_order" type="checkbox" style="width:18px; height:18px;" />
+              <span>👥 Combine Classroom Group Order (Optional)</span>
+            </label>
+            <p style="margin:6px 0 0; font-size:0.82rem; color:var(--text-muted);">
+              Ordering for your bench or lab batch? Combine everyone's food under one token & QR pass.
+            </p>
+            <div id="group-fields" style="display:none; margin-top:12px;">
+              <div class="form-group">
+                <label class="form-label" for="group_name">Group / Classroom Label</label>
+                <input id="group_name" type="text" class="form-control" placeholder="e.g. CSE III-A Bench 3 Squad" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="group_members_text">Friend Names / Roll Numbers (comma separated)</label>
+                <input id="group_members_text" type="text" class="form-control" placeholder="e.g. Ravi (0501), Sneha (0514), Teja (0522)" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduled Pickup -->
+        <div class="glass-card" style="padding:24px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+            <h3 style="margin:0;">2. Select Scheduled Pickup Date & Time Slot *</h3>
+            <div>
+              <input id="pickup_date" type="date" class="form-control" value="{{ default_date }}" min="{{ default_date }}" style="width:auto;" />
+            </div>
+          </div>
+
+          <div id="slot-suggestion-banner" style="display:none; padding:11px 14px; border-radius:12px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.4); color:#fde68a; font-size:0.86rem; margin-bottom:14px;"></div>
+
+          <div id="pickup-slots-grid" class="slots-grid">
+            <div style="color:var(--text-muted);">Loading live slot capacities...</div>
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="glass-card" style="padding:24px;">
+          <h3 style="margin-top:0;">3. Payment Method *</h3>
+          <div class="grid-2">
+            <label class="slot-card selected" id="pay-card-upi" style="display:block;">
+              <input type="radio" name="payment_method" value="UPI" checked style="margin-right:8px;" />
+              <strong>📱 UPI Online Payment (Test Gateway)</strong>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+                Scan UPI QR & verify instantly via backend. No UPI PIN ever stored.
+              </div>
+            </label>
+            <label class="slot-card" id="pay-card-cash" style="display:block;">
+              <input type="radio" name="payment_method" value="Cash" style="margin-right:8px;" />
+              <strong>💵 Cash at Canteen</strong>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+                Marked as Cash on Pickup. Owner confirms cash when you collect food.
+              </div>
+            </label>
+          </div>
+
+          <div class="form-group" style="margin-top:16px; margin-bottom:0;">
+            <label class="form-label" for="special_instructions">Cooking / Pickup Notes (Optional)</label>
+            <input id="special_instructions" type="text" class="form-control" placeholder="e.g. Less spicy, pack separately, extra chutney..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Summary Sidebar -->
+      <aside class="glass-card" style="padding:24px; position:sticky; top:92px;">
+        <h3 style="margin-top:0;">Order Summary</h3>
+        <div id="checkout-items" style="display:grid; gap:10px; padding-bottom:14px; border-bottom:1px solid rgba(148,163,184,0.16); font-size:0.88rem;"></div>
+
+        <div style="display:grid; gap:8px; margin:16px 0;">
+          <div style="display:flex; justify-content:space-between; color:var(--text-secondary);">
+            <span>Selected Slot</span>
+            <strong id="summary-slot-label" style="color:var(--cyan-glow);">Not selected</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:1.25rem; font-weight:800; padding-top:10px; border-top:1px solid rgba(56,189,248,0.2);">
+            <span>Payable Total</span>
+            <span id="checkout-total" style="color:var(--cyan-glow);">₹0</span>
+          </div>
+        </div>
+
+        <button id="place-order-btn" type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+          Confirm & Place Order →
+        </button>
+        <div id="checkout-error" style="color:#fca5a5; font-size:0.84rem; margin-top:10px;"></div>
+      </aside>
+    </form>
+  </div>
+</section>
+
+<!-- Test-Mode UPI Payment Gateway Modal -->
+<div id="upi-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="upi-modal-title">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div>
+        <span class="section-eyebrow" style="margin-bottom:4px;">🔒 Test-Mode UPI Gateway</span>
+        <h3 id="upi-modal-title" style="margin:0;">Complete & Verify UPI Payment</h3>
+      </div>
+      <span id="upi-amount-pill" style="font-size:1.25rem; font-weight:800; color:var(--cyan-glow);">₹0</span>
+    </div>
+
+    <p style="font-size:0.86rem; color:var(--text-muted); margin-top:0;">
+      Order <strong id="upi-order-uid"></strong> is created. Scan the UPI QR or verify via our test payment gateway below. We <strong>never</strong> ask for or store your UPI PIN.
+    </p>
+
+    <div style="display:flex; flex-direction:column; align-items:center; padding:16px; border-radius:16px; background:#ffffff; color:#071426; margin:14px 0;">
+      <img id="upi-qr-img" src="" alt="UPI Payment QR Code" style="width:190px; height:190px;" />
+      <div style="font-size:0.8rem; font-weight:700; margin-top:6px;">Merchant VPA: <span id="upi-merchant-vpa"></span></div>
+      <div style="font-size:0.72rem; color:#475569;">Ref: <span id="upi-gw-id"></span></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="payer-vpa-input">Your UPI ID (Optional, masked before saving)</label>
+      <input id="payer-vpa-input" type="text" class="form-control" placeholder="e.g. student@oksbi" />
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+      <button id="upi-verify-success-btn" type="button" class="btn btn-success">✓ Verify Payment Success</button>
+      <button id="upi-verify-fail-btn" type="button" class="btn btn-danger">✕ Simulate Failure</button>
+    </div>
+    <button id="upi-pay-later-btn" type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:10px;">
+      Go to Tracking Page (Pay / Verify Later)
+    </button>
+    <div id="upi-modal-msg" style="margin-top:10px; font-size:0.85rem;"></div>
+  </div>
+</div>
+
+<style>
+  @media (max-width: 920px) {
+    .checkout-layout { grid-template-columns: 1fr !important; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/checkout.js"></script>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Order Tracking & QR Pass – SmartCanteen BVC{% endblock %}
+
+{% block content %}
+<section class="section-pad" style="padding-top: 34px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">📡 Real-Time Status</span>
+        <h1 class="section-title">Track Your Order & QR Pickup Pass</h1>
+        <p class="section-sub">Auto-updates live as the canteen kitchen accepts, prepares, and marks your order ready.</p>
+      </div>
+      <button id="enable-notif-btn" class="btn btn-outline">🔔 Enable Browser Notifications</button>
+    </div>
+
+    <!-- Search / Lookup Card -->
+    <div class="glass-card" style="padding:20px; margin-bottom:22px;">
+      <form id="lookup-form" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+        <div style="flex:1; min-width:230px;">
+          <label class="form-label" for="lookup-query">Search by Order ID, Digital Token, or Roll Number</label>
+          <input id="lookup-query" type="text" class="form-control" value="{{ initial_order_uid }}" placeholder="e.g. SC-DEMO-1001, BVC-101, or 23221A0512" />
+        </div>
+        <button type="submit" class="btn btn-primary">🔍 Track Order</button>
+      </form>
+      <div id="recent-orders-chips" class="chip-bar" style="margin-top:14px; margin-bottom:0;"></div>
+      <div id="lookup-results" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- Live Order Detail Panel -->
+    <div id="order-detail-panel" style="display:none;">
+      <div style="display:grid; grid-template-columns:1.35fr 0.85fr; gap:22px; align-items:start;" class="tracking-layout">
+        <!-- Left: Timeline, Items, Cancel, Feedback -->
+        <div style="display:grid; gap:20px;">
+          <div class="glass-card" style="padding:24px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+              <div>
+                <div style="font-size:0.8rem; color:var(--cyan-glow); font-weight:700;">ORDER ID</div>
+                <h2 id="trk-order-uid" style="margin:2px 0 4px;">-</h2>
+                <div id="trk-student-meta" style="color:var(--text-muted); font-size:0.88rem;"></div>
+              </div>
+              <div style="text-align:right;">
+                <span id="trk-status-badge" class="status-badge st-placed">-</span>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;">Auto-refreshing every 4s</div>
+              </div>
+            </div>
+
+            <div id="trk-cancelled-banner" style="display:none; margin-top:14px; padding:12px 14px; border-radius:12px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.4); color:#fca5a5;"></div>
+
+            <div id="trk-timeline" class="timeline-steps"></div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-top:14px;">
+              <div style="padding:12px; border-radius:12px; background:rgba(6,19,39,0.78);">
+                <div style="font-size:0.75rem; color:var(--text-muted);">PICKUP SLOT</div>
+                <strong id="trk-pickup-slot" style="font-size:0.9rem;">-</strong>
+              </div>
+              <div style="padding:12px; border-radius:12px; background:rgba(6,19,39,0.78);">
+                <div style="font-size:0.75rem; color:var(--text-muted);">PAYMENT</div>
+                <strong id="trk-payment-info" style="font-size:0.9rem;">-</strong>
+              </div>
+              <div style="padding:12px; border-radius:12px; background:rgba(6,19,39,0.78);">
+                <div style="font-size:0.75rem; color:var(--text-muted);">TOTAL AMOUNT</div>
+                <strong id="trk-total" style="font-size:1.05rem; color:var(--cyan-glow);">₹0</strong>
+              </div>
+            </div>
+
+            <div id="trk-group-box" style="display:none; margin-top:14px; padding:12px 14px; border-radius:12px; background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.3); font-size:0.86rem;"></div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+              <button id="trk-retry-upi-btn" class="btn btn-primary btn-sm" style="display:none;">💳 Complete / Retry UPI Payment</button>
+              <button id="trk-cancel-btn" class="btn btn-danger btn-sm" style="display:none;">✕ Cancel Order</button>
+              <span id="trk-cancel-note" style="font-size:0.8rem; color:var(--text-muted); align-self:center;"></span>
+            </div>
+          </div>
+
+          <!-- Ordered Items -->
+          <div class="glass-card" style="padding:22px;">
+            <h3 style="margin-top:0;">Ordered Food Items</h3>
+            <div id="trk-items-list" style="display:grid; gap:10px;"></div>
+          </div>
+
+          <!-- Feedback & Rating Card (Unlocked when Collected) -->
+          <div id="trk-feedback-card" class="glass-card" style="display:none; padding:22px;">
+            <h3 style="margin-top:0;">⭐ Rate Your SmartCanteen Experience</h3>
+            <form id="feedback-form">
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="fb-rating">Overall Rating</label>
+                  <select id="fb-rating" class="form-select">
+                    <option value="5">★★★★★ (5 - Excellent)</option>
+                    <option value="4">★★★★☆ (4 - Good)</option>
+                    <option value="3">★★★☆☆ (3 - Average)</option>
+                    <option value="2">★★☆☆☆ (2 - Fair)</option>
+                    <option value="1">★☆☆☆☆ (1 - Poor)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="fb-food">Food Quality</label>
+                  <select id="fb-food" class="form-select">
+                    <option value="5">5 / 5</option>
+                    <option value="4">4 / 5</option>
+                    <option value="3">3 / 5</option>
+                    <option value="2">2 / 5</option>
+                    <option value="1">1 / 5</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="fb-speed">Pickup Speed</label>
+                  <select id="fb-speed" class="form-select">
+                    <option value="5">5 / 5</option>
+                    <option value="4">4 / 5</option>
+                    <option value="3">3 / 5</option>
+                    <option value="2">2 / 5</option>
+                    <option value="1">1 / 5</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fb-comment">Comments (Optional)</label>
+                <textarea id="fb-comment" rows="2" class="form-control" placeholder="Share how fast your pickup was or how the food tasted..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Submit Feedback</button>
+            </form>
+          </div>
+          <div id="trk-feedback-done" class="glass-card" style="display:none; padding:18px;"></div>
+        </div>
+
+        <!-- Right: Digital Token, QR Pickup Pass & In-App Notification Feed -->
+        <aside style="display:grid; gap:20px;">
+          <div class="glass-card" style="padding:24px; text-align:center;">
+            <span class="section-eyebrow">🎫 Digital Pickup Pass</span>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">COUNTER TOKEN NUMBER</div>
+            <div id="trk-token" style="font-size:2.4rem; font-weight:800; color:var(--cyan-glow); letter-spacing:0.04em; margin:4px 0 12px;">-</div>
+
+            <div style="background:#ffffff; padding:14px; border-radius:16px; display:inline-block; margin-bottom:10px;">
+              <img id="trk-qr-img" src="" alt="Order Pickup QR Code" style="width:190px; height:190px;" />
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-muted);" id="trk-qr-caption">
+              Show this QR Code at the SmartCanteen counter when your status is Ready for Pickup.
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding:20px;">
+            <h3 style="margin-top:0; font-size:1rem;">🔔 Order Notifications</h3>
+            <div id="trk-notif-list" style="display:grid; gap:8px; max-height:320px; overflow-y:auto;"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Retry UPI Modal -->
+<div id="trk-upi-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 style="margin-top:0;">Verify UPI Payment</h3>
+    <div style="display:flex; flex-direction:column; align-items:center; background:#fff; color:#071426; padding:14px; border-radius:14px; margin:12px 0;">
+      <img id="trk-upi-qr" src="" alt="UPI QR" style="width:170px; height:170px;" />
+      <div id="trk-upi-vpa" style="font-size:0.8rem; font-weight:700; margin-top:6px;"></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <button id="trk-upi-ok" class="btn btn-success">✓ Verify Payment Success</button>
+      <button id="trk-upi-close" class="btn btn-outline">Close</button>
+    </div>
+    <div id="trk-upi-msg" style="margin-top:10px; font-size:0.84rem;"></div>
+  </div>
+</div>
+
+<style>
+  @media (max-width: 920px) {
+    .tracking-layout { grid-template-columns: 1fr !important; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/tracking.js"></script>
+{% endblock %}
