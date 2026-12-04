@@ -41,6 +41,10 @@ class SmartCanteenTestCase(unittest.TestCase):
             resp = self.client.get(route)
             self.assertEqual(resp.status_code, 200, f"Failed on {route}")
 
+        home = self.client.get("/").get_data(as_text=True)
+        self.assertIn("+91 63047 64326", home)
+        self.assertNotIn("+91 98480 12345", home)
+
     def test_menu_categories_search_and_filters(self):
         cat_res = self.client.get("/api/categories")
         self.assertEqual(cat_res.status_code, 200)

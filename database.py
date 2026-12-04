@@ -389,7 +389,7 @@ def _seed_initial_data(conn: sqlite3.Connection) -> None:
             ("tax_percent", "0", "GST / service tax percentage (0 for subsidized campus canteen)"),
             ("allow_cancel_before_preparing", "1", "Allow student order cancellation only before Preparing stage"),
             ("payment_gateway_mode", "TEST_MODE", "Active payment gateway mode"),
-            ("contact_phone", "+91 98480 12345", "Canteen helpdesk contact number"),
+            ("contact_phone", "+91 63047 64326", "Canteen helpdesk contact number"),
             ("contact_email", "smartcanteen@bvcec.edu.in", "Canteen support email"),
             ("canteen_hours", "08:00 AM – 05:30 PM (Mon – Sat)", "Operating hours"),
         ]
