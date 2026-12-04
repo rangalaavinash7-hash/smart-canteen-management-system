@@ -17,9 +17,10 @@ def create_app(db_path: str | None = None, seed: bool = True) -> Flask:
         os.environ["SMARTCANTEEN_DB_PATH"] = str(db_path)
 
     app = Flask(__name__)
-    app.secret_key = os.environ.get(
-        "SMARTCANTEEN_SECRET_KEY",
-        "bvc-smartcanteen-2026-dev-secret-key",
+    app.secret_key = os.environ.get("SMARTCANTEEN_SECRET_KEY") or (
+        os.urandom(32)
+        if os.environ.get("VERCEL")
+        else "bvc-smartcanteen-2026-dev-secret-key"
     )
     app.config["JSON_SORT_KEYS"] = False
 

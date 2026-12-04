@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import sqlite3
+import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 from werkzeug.security import generate_password_hash
@@ -17,6 +18,8 @@ def get_db_path() -> Path:
     env_path = os.environ.get("SMARTCANTEEN_DB_PATH")
     if env_path:
         return Path(env_path)
+    if os.environ.get("VERCEL"):
+        return Path(tempfile.gettempdir()) / "smartcanteen.db"
     return DEFAULT_DB_PATH
 
 

@@ -135,3 +135,19 @@ Open your browser and visit:
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+---
+
+## Deploying a Vercel Demo
+
+Vercel can host this Flask app for a demo. Import the GitHub repository into
+Vercel and deploy with the Python 3.12 runtime. Configure a unique
+`SMARTCANTEEN_SECRET_KEY` environment variable in the Vercel project settings
+for stable sessions; without it, the app generates a temporary key per
+function instance.
+
+**Important:** this app uses SQLite. On Vercel it uses the temporary `/tmp`
+directory, so orders and other changes can disappear when a function instance
+restarts and may not be shared between instances. Do not use this deployment
+for real canteen operations or production orders without migrating to a
+persistent database.
