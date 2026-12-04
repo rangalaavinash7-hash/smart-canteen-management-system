@@ -18,7 +18,6 @@
   let activeOrderUid = queryInput.value.trim();
   let lastKnownStatus = null;
   let pollHandle = null;
-  let retryUpiSession = null;
 
   function renderRecentChips() {
     const recents = SmartCanteen.getRecentOrders();
@@ -249,7 +248,7 @@
     }
   });
 
-  // Retry UPI modal flow
+  // Retry UPI QR flow
   const trkUpiModal = document.getElementById("trk-upi-modal");
   document.getElementById("trk-retry-upi-btn").addEventListener("click", async () => {
     const res = await fetch("/api/payment/upi/initiate", {
@@ -262,34 +261,10 @@
       SmartCanteen.showToast(data.error || "Unable to initiate UPI payment.", "error");
       return;
     }
-    retryUpiSession = data.upi_session;
-    document.getElementById("trk-upi-qr").src = retryUpiSession.upi_qr_base64;
-    document.getElementById("trk-upi-vpa").textContent = `${retryUpiSession.merchant_vpa} • ${SmartCanteen.formatINR(retryUpiSession.amount)}`;
-    document.getElementById("trk-upi-msg").textContent = "";
+    const upiSession = data.upi_session;
+    document.getElementById("trk-upi-qr").src = upiSession.upi_qr_url;
+    document.getElementById("trk-upi-vpa").textContent = `${upiSession.merchant_vpa} • ${SmartCanteen.formatINR(upiSession.amount)}`;
     trkUpiModal.classList.add("open");
-  });
-
-  document.getElementById("trk-upi-ok").addEventListener("click", async () => {
-    if (!retryUpiSession) return;
-    const res = await fetch("/api/payment/upi/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        order_uid: activeOrderUid,
-        gateway_order_id: retryUpiSession.gateway_order_id,
-        test_auth_token: retryUpiSession.test_auth_token,
-        amount: retryUpiSession.amount,
-        outcome: "success",
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      trkUpiModal.classList.remove("open");
-      SmartCanteen.showToast("UPI payment verified!", "success");
-      fetchOrderDetail(false);
-    } else {
-      document.getElementById("trk-upi-msg").textContent = data.error || "Verification failed.";
-    }
   });
 
   document.getElementById("trk-upi-close").addEventListener("click", () => trkUpiModal.classList.remove("open"));

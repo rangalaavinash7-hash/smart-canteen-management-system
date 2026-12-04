@@ -295,6 +295,75 @@ def api_owner_confirm_cash(order_uid: str):
         conn.close()
 
 
+@owner_bp.route("/api/owner/orders/<order_uid>/confirm-upi", methods=["POST"])
+@staff_required
+def api_owner_confirm_upi(order_uid: str):
+    """Mark a UPI order paid only after staff confirms the transfer in the bank app."""
+    staff = session.get("staff_user") or session.get("admin_user")
+    actor = staff["username"] if staff else "owner"
+    conn = get_connection()
+    try:
+        order = conn.execute(
+            "SELECT * FROM orders WHERE UPPER(order_uid) = ?",
+            (order_uid.strip().upper(),),
+        ).fetchone()
+        if not order:
+            return jsonify({"ok": False, "error": "Order not found."}), 404
+        if order["payment_method"] != "UPI":
+            return jsonify({"ok": False, "error": "Only UPI orders can be confirmed via UPI transfer."}), 400
+        if order["order_status"] == "Cancelled":
+            return jsonify({"ok": False, "error": "Cancelled orders cannot be marked paid."}), 400
+        if order["payment_status"] == "Paid":
+            return jsonify({"ok": True, "message": "UPI payment already confirmed.", "payment_status": "Paid"})
+
+        ts = now_iso()
+        payment = conn.execute(
+            "SELECT id FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1",
+            (order["id"],),
+        ).fetchone()
+        if payment:
+            conn.execute(
+                """UPDATE payments
+                   SET gateway_mode = 'MANUAL_UPI', verification_challenge = NULL,
+                       transaction_ref = NULL, status = 'Verified', verified_by = ?, verified_at = ?
+                   WHERE id = ?""",
+                (actor, ts, payment["id"]),
+            )
+        else:
+            conn.execute(
+                """INSERT INTO payments (
+                       order_id, order_uid, payment_method, amount, gateway_mode, gateway_order_id,
+                       status, verified_by, verified_at, created_at
+                   ) VALUES (?, ?, 'UPI', ?, 'MANUAL_UPI', ?, 'Verified', ?, ?, ?)""",
+                (
+                    order["id"],
+                    order["order_uid"],
+                    order["total_amount"],
+                    f"PAY-MANUAL-{secrets.token_hex(4).upper()}",
+                    actor,
+                    ts,
+                    ts,
+                ),
+            )
+        conn.execute(
+            "UPDATE orders SET payment_status = 'Paid', updated_at = ? WHERE id = ?",
+            (ts, order["id"]),
+        )
+        create_notification(
+            conn,
+            order["id"],
+            order["order_uid"],
+            "student",
+            "UPI Payment Confirmed",
+            f"Canteen staff confirmed receipt of UPI payment for order {order['order_uid']}.",
+            "Payment Confirmed",
+        )
+        conn.commit()
+        return jsonify({"ok": True, "payment_status": "Paid", "message": "UPI transfer confirmed."})
+    finally:
+        conn.close()
+
+
 @owner_bp.route("/api/owner/verify-qr", methods=["POST"])
 @staff_required
 def api_owner_verify_qr():

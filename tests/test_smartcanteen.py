@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from app import create_app
-from database import get_connection, today_str
+from database import get_connection, init_db, today_str
 
 
 class SmartCanteenTestCase(unittest.TestCase):
@@ -44,6 +44,9 @@ class SmartCanteenTestCase(unittest.TestCase):
         home = self.client.get("/").get_data(as_text=True)
         self.assertIn("+91 63047 64326", home)
         self.assertNotIn("+91 98480 12345", home)
+        checkout = self.client.get("/checkout").get_data(as_text=True)
+        self.assertIn("Pay by UPI QR", checkout)
+        self.assertIn("Canteen staff will confirm payment", checkout)
 
     def test_menu_categories_search_and_filters(self):
         cat_res = self.client.get("/api/categories")
@@ -55,7 +58,7 @@ class SmartCanteenTestCase(unittest.TestCase):
         items = lunch_res.get_json()["items"]
         self.assertTrue(any("Chicken Biryani" in i["name"] for i in items))
 
-    def test_upi_order_verification_and_security_guards(self):
+    def test_real_upi_qr_requires_staff_confirmation(self):
         menu = self.client.get("/api/menu?availability=Available").get_json()["items"]
         biryani = next(i for i in menu if "Chicken Biryani" in i["name"])
         slots = self.client.get(f"/api/slots?date={today_str()}").get_json()["slots"]
@@ -83,51 +86,73 @@ class SmartCanteenTestCase(unittest.TestCase):
         od = order_res.get_json()
         self.assertEqual(od["payment_status"], "Pending")  # Never falsely marked Paid before verify!
         upi = od["upi_session"]
+        self.assertEqual(upi["gateway_mode"], "MANUAL_UPI")
+        self.assertEqual(upi["upi_qr_url"], "/static/images/upi-payment-qr.png")
+        self.assertEqual(upi["merchant_vpa"], "6304764326@ybl")
+        qr_response = self.client.get(upi["upi_qr_url"])
+        self.assertEqual(qr_response.status_code, 200)
+        self.assertTrue(qr_response.mimetype == "image/png")
+        qr_response.close()
 
-        # Reject tampered token
-        bad_tok = self.client.post(
+        simulated_payment = self.client.post(
             "/api/payment/upi/verify",
             json={
                 "order_uid": od["order_uid"],
                 "gateway_order_id": upi["gateway_order_id"],
-                "test_auth_token": "tampered-token",
                 "amount": upi["amount"],
                 "outcome": "success",
             },
         )
-        self.assertEqual(bad_tok.status_code, 403)
+        self.assertEqual(simulated_payment.status_code, 410)
 
         # Reject UPI PIN transmission
         pin_res = self.client.post(
             "/api/payment/upi/verify",
-            json={
-                "order_uid": od["order_uid"],
-                "gateway_order_id": upi["gateway_order_id"],
-                "test_auth_token": upi["test_auth_token"],
-                "amount": upi["amount"],
-                "upi_pin": "1234",
-            },
+            json={"upi_pin": "1234"},
         )
         self.assertEqual(pin_res.status_code, 400)
 
-        # Valid backend verification
-        ok_res = self.client.post(
-            "/api/payment/upi/verify",
-            json={
-                "order_uid": od["order_uid"],
-                "gateway_order_id": upi["gateway_order_id"],
-                "test_auth_token": upi["test_auth_token"],
-                "amount": upi["amount"],
-                "payer_vpa": "kiran@oksbi",
-                "outcome": "success",
-            },
+        confirm_url = f"/api/owner/orders/{od['order_uid']}/confirm-upi"
+        self.assertEqual(self.client.post(confirm_url).status_code, 401)
+        self.assertEqual(
+            self.client.get(f"/api/orders/{od['order_uid']}").get_json()["order"]["payment_status"],
+            "Pending",
         )
+
+        self._login_owner()
+        ok_res = self.client.post(confirm_url)
         self.assertEqual(ok_res.status_code, 200)
         self.assertEqual(ok_res.get_json()["payment_status"], "Paid")
 
         detail = self.client.get(f"/api/orders/{od['order_uid']}").get_json()
         self.assertEqual(detail["order"]["payment_status"], "Paid")
+        self.assertEqual(detail["payment"]["gateway_mode"], "MANUAL_UPI")
+        self.assertEqual(detail["payment"]["verified_by"], "owner")
         self.assertTrue(detail["qr_image"].startswith("data:image/png;base64,"))
+
+    def test_existing_test_upi_settings_migrate_to_manual_qr(self):
+        conn = get_connection(self.db_path)
+        conn.execute(
+            "UPDATE system_settings SET setting_value = 'smartcanteen.bvc@oksbi' WHERE setting_key = 'merchant_upi_vpa'"
+        )
+        conn.execute(
+            "UPDATE system_settings SET setting_value = 'TEST_MODE' WHERE setting_key = 'payment_gateway_mode'"
+        )
+        conn.commit()
+        conn.close()
+
+        init_db(self.db_path, seed=True)
+
+        conn = get_connection(self.db_path)
+        settings = {
+            row["setting_key"]: row["setting_value"]
+            for row in conn.execute(
+                "SELECT setting_key, setting_value FROM system_settings"
+            ).fetchall()
+        }
+        conn.close()
+        self.assertEqual(settings["merchant_upi_vpa"], "6304764326@ybl")
+        self.assertEqual(settings["payment_gateway_mode"], "MANUAL_UPI")
 
     def test_slot_capacity_blocks_overbooking_and_suggests_alternative(self):
         # Set slot #1 capacity to 1 for test date

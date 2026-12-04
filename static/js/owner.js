@@ -148,6 +148,9 @@
     if (o.payment_method === "Cash" && o.payment_status !== "Paid" && o.order_status !== "Cancelled") {
       actions += `<button class="btn btn-outline btn-sm" onclick="window._confirmCash('${o.order_uid}')">💵 Confirm Cash (${SmartCanteen.formatINR(o.total_amount)})</button>`;
     }
+    if (o.payment_method === "UPI" && o.payment_status !== "Paid" && o.order_status !== "Cancelled") {
+      actions += `<button class="btn btn-outline btn-sm" onclick="window._confirmUpi('${o.order_uid}')">📱 Confirm UPI (${SmartCanteen.formatINR(o.total_amount)})</button>`;
+    }
 
     return `
     <div class="glass-card" style="padding:18px; ${compact ? "background:rgba(10,30,62,0.86);" : ""}">
@@ -216,6 +219,20 @@
       loadDashboard();
     } else {
       SmartCanteen.showToast(data.error || "Failed.", "error");
+    }
+  };
+
+  window._confirmUpi = async (uid) => {
+    if (!confirm(`Confirm UPI payment for ${uid} only after checking that the transfer was received?`)) return;
+    const res = await fetch(`/api/owner/orders/${encodeURIComponent(uid)}/confirm-upi`, {
+      method: "POST",
+    });
+    const data = await res.json();
+    if (res.ok) {
+      SmartCanteen.showToast(`UPI payment confirmed for ${uid}`, "success");
+      loadDashboard();
+    } else {
+      SmartCanteen.showToast(data.error || "Failed to confirm UPI payment.", "error");
     }
   };
 

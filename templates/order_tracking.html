@@ -149,19 +149,16 @@
   </div>
 </section>
 
-<!-- Retry UPI Modal -->
+<!-- Retry UPI QR Modal -->
 <div id="trk-upi-modal" class="modal-backdrop">
   <div class="modal-box">
-    <h3 style="margin-top:0;">Verify UPI Payment</h3>
+    <h3 style="margin-top:0;">Pay by UPI QR</h3>
     <div style="display:flex; flex-direction:column; align-items:center; background:#fff; color:#071426; padding:14px; border-radius:14px; margin:12px 0;">
-      <img id="trk-upi-qr" src="" alt="UPI QR" style="width:170px; height:170px;" />
+      <img id="trk-upi-qr" src="" alt="UPI payment QR code" style="width:240px; height:240px; object-fit:contain;" />
       <div id="trk-upi-vpa" style="font-size:0.8rem; font-weight:700; margin-top:6px;"></div>
     </div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-      <button id="trk-upi-ok" class="btn btn-success">✓ Verify Payment Success</button>
-      <button id="trk-upi-close" class="btn btn-outline">Close</button>
-    </div>
-    <div id="trk-upi-msg" style="margin-top:10px; font-size:0.84rem;"></div>
+    <p style="font-size:0.86rem; color:var(--text-muted);">Pay the order total in your UPI app. Canteen staff will confirm payment after checking receipt. Never share your UPI PIN or OTP.</p>
+    <button id="trk-upi-close" class="btn btn-outline" style="width:100%;">Close</button>
   </div>
 </div>
 

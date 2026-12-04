@@ -217,6 +217,19 @@ def init_db(db_path: Path | None = None, seed: bool = True) -> None:
         conn.commit()
         if seed:
             _seed_initial_data(conn)
+        conn.execute(
+            """UPDATE system_settings
+               SET setting_value = '6304764326@ybl'
+               WHERE setting_key = 'merchant_upi_vpa'
+                 AND setting_value = 'smartcanteen.bvc@oksbi'"""
+        )
+        conn.execute(
+            """UPDATE system_settings
+               SET setting_value = 'MANUAL_UPI'
+               WHERE setting_key = 'payment_gateway_mode'
+                 AND setting_value = 'TEST_MODE'"""
+        )
+        conn.commit()
     finally:
         conn.close()
 
@@ -384,11 +397,11 @@ def _seed_initial_data(conn: sqlite3.Connection) -> None:
         settings = [
             ("canteen_name", "SmartCanteen BVC", "Display name of the canteen"),
             ("institution_name", "BONAM VENKATA CHALAMAYYA ENGINEERING COLLEGE (BVC), ODALAREVU", "College name"),
-            ("merchant_upi_vpa", "smartcanteen.bvc@oksbi", "Merchant UPI VPA used for test-mode QR generation"),
+            ("merchant_upi_vpa", "6304764326@ybl", "Merchant UPI VPA shown with the payment QR"),
             ("merchant_name", "BVC SmartCanteen Odalarevu", "Merchant payee name in UPI QR"),
             ("tax_percent", "0", "GST / service tax percentage (0 for subsidized campus canteen)"),
             ("allow_cancel_before_preparing", "1", "Allow student order cancellation only before Preparing stage"),
-            ("payment_gateway_mode", "TEST_MODE", "Active payment gateway mode"),
+            ("payment_gateway_mode", "MANUAL_UPI", "UPI transfers are manually confirmed by canteen staff"),
             ("contact_phone", "+91 63047 64326", "Canteen helpdesk contact number"),
             ("contact_email", "smartcanteen@bvcec.edu.in", "Canteen support email"),
             ("canteen_hours", "08:00 AM – 05:30 PM (Mon – Sat)", "Operating hours"),

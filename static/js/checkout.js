@@ -1,4 +1,4 @@
-/* Checkout: Slot Capacity Picker, Classroom Group Orders & Backend-Verified Test UPI */
+/* Checkout: Slot Capacity Picker, Classroom Group Orders & Manual UPI */
 
 (() => {
   const form = document.getElementById("checkout-form");
@@ -17,7 +17,6 @@
 
   // UPI Modal nodes
   const upiModal = document.getElementById("upi-modal");
-  let currentUpiSession = null;
   let currentOrderUid = null;
   let selectedSlotId = null;
   let slotsCache = [];
@@ -189,9 +188,8 @@
         return;
       }
 
-      // Open Backend-Verified UPI Modal
+      // Show the real UPI QR; staff confirms payment after checking receipt.
       currentOrderUid = data.order_uid;
-      currentUpiSession = data.upi_session;
       openUpiModal(data.order_uid, data.upi_session);
     } catch (err) {
       errorBox.textContent = "Network error while placing order. Please try again.";
@@ -203,46 +201,12 @@
   function openUpiModal(orderUid, session) {
     document.getElementById("upi-order-uid").textContent = orderUid;
     document.getElementById("upi-amount-pill").textContent = SmartCanteen.formatINR(session.amount);
-    document.getElementById("upi-qr-img").src = session.upi_qr_base64;
+    document.getElementById("upi-qr-img").src = session.upi_qr_url;
     document.getElementById("upi-merchant-vpa").textContent = session.merchant_vpa;
     document.getElementById("upi-gw-id").textContent = session.gateway_order_id;
-    document.getElementById("upi-modal-msg").textContent = "";
     upiModal.classList.add("open");
   }
 
-  async function submitUpiVerification(outcome) {
-    if (!currentOrderUid || !currentUpiSession) return;
-    const msgEl = document.getElementById("upi-modal-msg");
-    msgEl.style.color = "#cbd5e1";
-    msgEl.textContent = "Verifying with backend payment gateway...";
-
-    const res = await fetch("/api/payment/upi/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        order_uid: currentOrderUid,
-        gateway_order_id: currentUpiSession.gateway_order_id,
-        test_auth_token: currentUpiSession.test_auth_token,
-        amount: currentUpiSession.amount,
-        payer_vpa: document.getElementById("payer-vpa-input").value.trim(),
-        outcome,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      msgEl.style.color = "#34d399";
-      msgEl.textContent = `✓ Payment Verified! Ref: ${data.transaction_ref}. Redirecting to live tracking...`;
-      setTimeout(() => {
-        window.location.href = `/order-tracking/${encodeURIComponent(currentOrderUid)}`;
-      }, 900);
-    } else {
-      msgEl.style.color = "#fca5a5";
-      msgEl.textContent = data.error || "Payment verification failed.";
-    }
-  }
-
-  document.getElementById("upi-verify-success-btn").addEventListener("click", () => submitUpiVerification("success"));
-  document.getElementById("upi-verify-fail-btn").addEventListener("click", () => submitUpiVerification("fail"));
   document.getElementById("upi-pay-later-btn").addEventListener("click", () => {
     if (currentOrderUid) {
       window.location.href = `/order-tracking/${encodeURIComponent(currentOrderUid)}`;

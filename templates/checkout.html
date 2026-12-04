@@ -103,9 +103,9 @@
           <div class="grid-2">
             <label class="slot-card selected" id="pay-card-upi" style="display:block;">
               <input type="radio" name="payment_method" value="UPI" checked style="margin-right:8px;" />
-              <strong>📱 UPI Online Payment (Test Gateway)</strong>
+              <strong>📱 Pay by UPI QR</strong>
               <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
-                Scan UPI QR & verify instantly via backend. No UPI PIN ever stored.
+                Scan and pay the order total. Canteen staff will confirm receipt.
               </div>
             </label>
             <label class="slot-card" id="pay-card-cash" style="display:block;">
@@ -149,40 +149,30 @@
   </div>
 </section>
 
-<!-- Test-Mode UPI Payment Gateway Modal -->
+<!-- Manual UPI Payment Modal -->
 <div id="upi-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="upi-modal-title">
   <div class="modal-box">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div>
-        <span class="section-eyebrow" style="margin-bottom:4px;">🔒 Test-Mode UPI Gateway</span>
-        <h3 id="upi-modal-title" style="margin:0;">Complete & Verify UPI Payment</h3>
+        <span class="section-eyebrow" style="margin-bottom:4px;">UPI Bank Transfer</span>
+        <h3 id="upi-modal-title" style="margin:0;">Pay by Scanning QR</h3>
       </div>
       <span id="upi-amount-pill" style="font-size:1.25rem; font-weight:800; color:var(--cyan-glow);">₹0</span>
     </div>
 
     <p style="font-size:0.86rem; color:var(--text-muted); margin-top:0;">
-      Order <strong id="upi-order-uid"></strong> is created. Scan the UPI QR or verify via our test payment gateway below. We <strong>never</strong> ask for or store your UPI PIN.
+      Order <strong id="upi-order-uid"></strong> is created. Enter the amount shown in your UPI app. Canteen staff will confirm payment after checking receipt. Never share your UPI PIN or OTP.
     </p>
 
     <div style="display:flex; flex-direction:column; align-items:center; padding:16px; border-radius:16px; background:#ffffff; color:#071426; margin:14px 0;">
-      <img id="upi-qr-img" src="" alt="UPI Payment QR Code" style="width:190px; height:190px;" />
+      <img id="upi-qr-img" src="" alt="UPI payment QR code" style="width:240px; height:240px; object-fit:contain;" />
       <div style="font-size:0.8rem; font-weight:700; margin-top:6px;">Merchant VPA: <span id="upi-merchant-vpa"></span></div>
-      <div style="font-size:0.72rem; color:#475569;">Ref: <span id="upi-gw-id"></span></div>
+      <div style="font-size:0.72rem; color:#475569;">Order reference: <span id="upi-gw-id"></span></div>
     </div>
 
-    <div class="form-group">
-      <label class="form-label" for="payer-vpa-input">Your UPI ID (Optional, masked before saving)</label>
-      <input id="payer-vpa-input" type="text" class="form-control" placeholder="e.g. student@oksbi" />
-    </div>
-
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
-      <button id="upi-verify-success-btn" type="button" class="btn btn-success">✓ Verify Payment Success</button>
-      <button id="upi-verify-fail-btn" type="button" class="btn btn-danger">✕ Simulate Failure</button>
-    </div>
     <button id="upi-pay-later-btn" type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:10px;">
-      Go to Tracking Page (Pay / Verify Later)
+      Go to Order Tracking
     </button>
-    <div id="upi-modal-msg" style="margin-top:10px; font-size:0.85rem;"></div>
   </div>
 </div>
 

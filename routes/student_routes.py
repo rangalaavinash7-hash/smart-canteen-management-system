@@ -453,37 +453,29 @@ def api_create_order():
                 "Order Placed",
             )
         else:
-            gateway_order_id = f"PAY-TEST-{secrets.token_hex(4).upper()}"
-            challenge_token = secrets.token_urlsafe(18)
+            gateway_order_id = f"PAY-MANUAL-{secrets.token_hex(4).upper()}"
             conn.execute(
                 """INSERT INTO payments (
                        order_id, order_uid, payment_method, amount, gateway_mode, gateway_order_id,
-                       verification_challenge, status, created_at
-                   ) VALUES (?, ?, 'UPI', ?, 'TEST_UPI_GATEWAY', ?, ?, 'Initiated', ?)""",
-                (order_id, order_uid, total_amount, gateway_order_id, challenge_token, ts),
+                       status, created_at
+                   ) VALUES (?, ?, 'UPI', ?, 'MANUAL_UPI', ?, 'Initiated', ?)""",
+                (order_id, order_uid, total_amount, gateway_order_id, ts),
             )
-            merchant_vpa = settings.get("merchant_upi_vpa", "smartcanteen.bvc@oksbi")
-            merchant_name = settings.get("merchant_name", "BVC SmartCanteen")
-            upi_uri = (
-                f"upi://pay?pa={merchant_vpa}&pn={merchant_name.replace(' ', '%20')}"
-                f"&am={total_amount:.2f}&cu=INR&tr={gateway_order_id}&tn=Order%20{order_uid}"
-            )
+            merchant_vpa = settings.get("merchant_upi_vpa", "")
             upi_session = {
                 "gateway_order_id": gateway_order_id,
-                "test_auth_token": challenge_token,
                 "amount": total_amount,
                 "merchant_vpa": merchant_vpa,
-                "upi_uri": upi_uri,
-                "upi_qr_base64": generate_qr_base64(upi_uri),
-                "gateway_mode": "TEST_MODE",
+                "upi_qr_url": "/static/images/upi-payment-qr.png",
+                "gateway_mode": "MANUAL_UPI",
             }
             create_notification(
                 conn,
                 order_id,
                 order_uid,
                 "student",
-                "Order Created – Complete UPI Payment",
-                f"Order {order_uid} created. Complete test-mode UPI verification of ₹{total_amount:.2f} to confirm payment.",
+                "Order Created – UPI Payment Pending",
+                f"Order {order_uid} created. Pay ₹{total_amount:.2f} using the UPI QR; canteen staff will confirm receipt.",
                 "Order Placed",
             )
 
